@@ -244,6 +244,29 @@ GitHub App issue again — they produce different error text (compare "Permissio
   landing pages are date-scheduled; outside their windows `/card/intro-apr`
   falls through to the evergreen `page` entry, and `/pro/trade-pricing` 404s.
 
+## Multi-brand, markets and TMS (2026-11-30, Fossil Group prep)
+
+Full write-up, manual setup list and demo beat: `docs/08-multi-brand-localization.md`.
+
+- **Brands = spaces.** `src/lib/brands.ts`: Fieldnote (flagship), Kestrel, Harborline.
+  One deployment per brand via `NEXT_PUBLIC_BRAND` + that space's key; brand themes are
+  `[data-brand]` token overrides in `globals.css`, never component forks. Unset brand =
+  fieldnote, so existing deploys are unchanged.
+- **Markets → regions → content locales** (`src/lib/markets.ts`). URL prefix `/en-dk/…`
+  resolves first in `[...slug]/page.tsx`, sets `locale` *and* `region`/`market`
+  userAttributes from the path (no cookie read). `/:market` alone renders that market's
+  homepage. Legacy `/ar-ae/…` and `?locale=` still work. `src/proxy.ts` rewrites
+  market-prefixed code-owned routes (shop/[category], products, blog, help) to the
+  unprefixed route instead of 404ing.
+- **SDK finding:** Gen 2's client-side LocalizedValue resolver (`Wt` in blocks-exports)
+  uses `value[locale]` with **no Default fallback**. Server-side API fallback for missing
+  locale keys is unverified; see the doc's verify list.
+- **Scripts (tsx, need real network):** `npm run seed:holiday` (two region-scheduled
+  `landing-page` entries at `/holiday-gifting`), `npm run tms:export` / `tms:import`
+  (XLIFF 1.2 round-trip, lib in `src/lib/tms/xliff.ts`). Dry run by default.
+- `next dev` refuses a second dev server in the same checkout (Next 16), so run one
+  brand at a time.
+
 ## Phase status
 
 **Phase 0, Phase 1, Phase 2, and Phase 3a are done.

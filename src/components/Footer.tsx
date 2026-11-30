@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { ACTIVE_BRAND } from "@/lib/brands";
 import { SHOP_CATEGORIES } from "@/lib/shop-categories";
 
 // ENTERPRISE PATTERN: SECTION MODELS — hardcoded alongside Navbar; see the
@@ -68,10 +69,9 @@ export function Footer() {
     <footer className="bg-primary text-sand">
       <div className="mx-auto grid max-w-6xl grid-cols-2 gap-x-8 gap-y-10 px-6 py-16 sm:grid-cols-3 lg:grid-cols-[1.4fr_1fr_1fr_1fr_1fr]">
         <div className="col-span-2 sm:col-span-3 lg:col-span-1">
-          <p className="font-display text-lg font-semibold text-surface">Fieldnote</p>
+          <p className="font-display text-lg font-semibold text-surface">{ACTIVE_BRAND.name}</p>
           <p className="mt-2 max-w-xs text-sm leading-relaxed text-sand/80">
-            Technical outerwear and travel gear, field-tested by our own guides before it
-            ships to you.
+            {ACTIVE_BRAND.footerBlurb}
           </p>
         </div>
         {LINK_COLUMNS.map((column) => (
@@ -95,7 +95,7 @@ export function Footer() {
 
       <div className="border-t border-surface/10">
         <div className="mx-auto flex max-w-6xl flex-col-reverse items-center gap-4 px-6 py-6 text-xs text-sand/60 sm:flex-row sm:justify-between">
-          <p>© {new Date().getFullYear()} Fieldnote Outfitters, Inc. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} {ACTIVE_BRAND.legalName} All rights reserved.</p>
           <div className="flex items-center gap-5">
             {SOCIAL_LINKS.map((social) => (
               <a

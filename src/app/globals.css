@@ -45,6 +45,41 @@
    */
 }
 
+/*
+ * BRAND THEMES — same token names, different values.
+ *
+ * One component library serves every brand in the group (see
+ * src/lib/brands.ts). A brand is a token override, never a component fork:
+ * `<html data-brand>` is set from NEXT_PUBLIC_BRAND in layout.tsx, these
+ * blocks re-point the --fn-* values, and Tailwind utilities, components and
+ * the Builder token picker (which registers var(--fn-*) references, not
+ * hex values) all follow. The flagship (Fieldnote) is the :root default.
+ */
+:root[data-brand="kestrel"] {
+  --fn-color-primary: #1f2430;
+  --fn-color-accent: #a8834a;
+  --fn-color-sand: #ece6dc;
+  --fn-color-ink: #16181d;
+  --fn-color-slate: #5d6068;
+  --fn-color-surface-alt: #f6f3ee;
+  --fn-font-display: var(--font-serif), Georgia, serif;
+  --fn-radius-sm: 2px;
+  --fn-radius-md: 2px;
+  --fn-radius-lg: 4px;
+}
+
+:root[data-brand="harborline"] {
+  --fn-color-primary: #1d2b36;
+  --fn-color-accent: #2f8f83;
+  --fn-color-sand: #e6ecef;
+  --fn-color-ink: #111a21;
+  --fn-color-slate: #56646e;
+  --fn-color-surface-alt: #f3f6f7;
+  --fn-radius-sm: 999px;
+  --fn-radius-md: 12px;
+  --fn-radius-lg: 24px;
+}
+
 @theme inline {
   --color-primary: var(--fn-color-primary);
   --color-accent: var(--fn-color-accent);

@@ -5,12 +5,17 @@
   "type": "module",
   "scripts": {
     "dev": "next dev",
+    "dev:kestrel": "NEXT_PUBLIC_BRAND=kestrel next dev -p 3001",
+    "dev:harborline": "NEXT_PUBLIC_BRAND=harborline next dev -p 3002",
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "setup:cloudinary": "tsx --env-file=.env.local scripts/setup-cloudinary.ts"
+    "setup:cloudinary": "tsx --env-file=.env.local scripts/setup-cloudinary.ts",
+    "seed:holiday": "tsx --env-file=.env.local scripts/content/seed-holiday-campaign.ts",
+    "tms:export": "tsx --env-file=.env.local scripts/tms/export.ts",
+    "tms:import": "tsx --env-file=.env.local scripts/tms/import.ts"
   },
   "dependencies": {
     "@builder.io/sdk-react": "^5.2.12",
