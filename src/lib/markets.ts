@@ -27,10 +27,16 @@
  * into a dozen separately-scheduled jobs.
  *
  * Builder wiring:
- *   - `contentLocale` → passed as `locale` on every fetch (inline/field-level
- *     localization resolves server-side, no `[object Object]`).
- *   - `region` + `market` → passed as `userAttributes`, so a whole-entry
- *     variant can target `region is pan-euro` with its own schedule.
+ *   - `contentLocale` → `locale` on every fetch, resolved with a fallback
+ *     chain in `src/lib/localize.ts`.
+ *   - `market` → the targeting attribute entries actually use. Its value is
+ *     the *site* a market belongs to, the way a monolith names them: `us`,
+ *     `ca`, `uk`, `pan-euro`, `global-e`. So a Pan-Euro campaign is one rule,
+ *     `market is pan-euro`, with its own schedule — not a list of 12
+ *     countries. (These are the values configured on the Fieldnote space's
+ *     `market` attribute, alongside older country values like `de`/`ae`.)
+ *   - `region` → the same bucket, also sent, for spaces that define a
+ *     separate `region` attribute. Harmless where they don't.
  *   - Both are derived from the URL path, so region personalization needs
  *     no cookie or header read — each market URL is its own cacheable page
  *     (the CDN-friendly version of "option 3" in `src/app/page.tsx`'s
@@ -92,7 +98,7 @@ export const DEFAULT_LOCALE = "Default";
 export interface Market {
   /** Lowercase URL prefix, `language-country`. */
   code: string;
-  /** Lowercase ISO country code, sent as the `market` targeting attribute. */
+  /** Lowercase ISO country code (the URL's country half). */
   country: string;
   countryName: string;
   region: RegionId;
@@ -187,15 +193,24 @@ export function fetchLocale(market: Market | undefined): string | undefined {
 }
 
 /**
- * Targeting attributes a market contributes to every Builder fetch. Keep
- * these names in sync with Space Settings → Targeting → Custom Targeting
- * (`region` and `market`, both String with an enum).
+ * The `market` targeting value for a region: the site it belongs to. These
+ * must match the enum on Space Settings → Targeting → Custom Targeting →
+ * `market` (the UK is `uk` there, not ISO `gb`).
  */
+export const MARKET_TARGETING_VALUE: Record<RegionId, string> = {
+  us: "us",
+  ca: "ca",
+  uk: "uk",
+  "pan-euro": "pan-euro",
+  "global-e": "global-e",
+};
+
+/** Targeting attributes a market contributes to every Builder fetch. */
 export function marketUserAttributes(
   market: Market | undefined,
 ): { region: RegionId; market: string } {
   const resolved = market ?? MARKETS_BY_CODE.get(HOME_MARKET_CODE)!;
-  return { region: resolved.region, market: resolved.country };
+  return { region: resolved.region, market: MARKET_TARGETING_VALUE[resolved.region] };
 }
 
 export function marketsFor(enabledCodes: readonly string[]): Market[] {

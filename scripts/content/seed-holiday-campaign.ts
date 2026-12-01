@@ -17,7 +17,7 @@
  *      Starts 00:00 America/New_York on --launch.
  *
  *   2. "Holiday Gifting 2026 — Pan-Euro"
- *      Same URL, targeted `region is pan-euro`, different offer and imagery,
+ *      Same URL, targeted `market is pan-euro`, different offer and imagery,
  *      its own schedule: 00:00 Europe/Paris — six hours earlier.
  *
  * That's the talk track: a monolith schedules the same campaign once per
@@ -26,13 +26,13 @@
  *
  * Idempotent: finds entries by name and PATCHes them; creates them otherwise.
  * Needs, in the target space: the `landing-page` model, the brand's content
- * locales (Settings → Localization), and a `region` custom targeting
- * attribute (String, enum us/ca/uk/pan-euro/global-e). See
+ * locales (Settings → Localization), and `us`/`ca`/`uk`/`pan-euro`/`global-e`
+ * values on the `market` custom targeting attribute. See
  * docs/08-multi-brand-localization.md.
  */
 import { ACTIVE_BRAND, contentLocalesForBrand, type BrandId } from "../../src/lib/brands";
 import { BUILDER_API_KEY } from "../../src/lib/builder-config";
-import { REGIONS, regionsFor, type RegionId } from "../../src/lib/markets";
+import { MARKET_TARGETING_VALUE, REGIONS, regionsFor, type RegionId } from "../../src/lib/markets";
 import { zonedTimeToUtc } from "../../src/lib/schedule";
 import { LOCALIZED_VALUE_TYPE } from "../../src/lib/tms/xliff";
 import {
@@ -486,7 +486,7 @@ const planned: { label: string; body: Partial<BuilderEntry> }[] = [
       published: DRAFT ? "draft" : "published",
       startDate: zonedTimeToUtc(LAUNCH, "00:00", REGIONS.us.timeZone),
       endDate: endOf(REGIONS.us.timeZone),
-      query: [query("urlPath", URL_PATH), query("region", nonPanEuro)],
+      query: [query("urlPath", URL_PATH), query("market", nonPanEuro.map((id) => MARKET_TARGETING_VALUE[id]))],
       data: {
         title: `${brand.name} Holiday Gifting`,
         url: URL_PATH,
@@ -512,7 +512,7 @@ if (sellsPanEuro) {
       published: DRAFT ? "draft" : "published",
       startDate: zonedTimeToUtc(LAUNCH, "00:00", REGIONS["pan-euro"].timeZone),
       endDate: endOf(REGIONS["pan-euro"].timeZone),
-      query: [query("urlPath", URL_PATH), query("region", ["pan-euro"])],
+      query: [query("urlPath", URL_PATH), query("market", [MARKET_TARGETING_VALUE["pan-euro"]])],
       data: {
         title: `${brand.name} Holiday Gifting — Europe`,
         url: URL_PATH,

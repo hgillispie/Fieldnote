@@ -38,7 +38,7 @@ A monolith usually fuses all three into one "site", and that is why scheduling a
 translation work multiplies. Here:
 
 - **Market** is the URL prefix. It drives currency, shipping and SEO, and it lives only in code.
-- **Region** is a Builder custom targeting attribute (`region`). The app passes it on every fetch, derived from the path, so no cookie or header has to be read.
+- **Region** is sent as the existing `market` targeting attribute, with the site as its value: `us`, `ca`, `uk`, `pan-euro`, `global-e`. So a Pan-Euro campaign is one rule, `market is pan-euro`. The app derives it from the path on every fetch, so no cookie or header has to be read. (It also sends a `region` attribute with the same value, for spaces that define one.)
 - **Content locale** is a Builder space locale, passed as `locale` on every fetch.
 
 Three brands, three Builder spaces, one codebase (`src/lib/brands.ts`):
@@ -75,9 +75,7 @@ API or MCP path). Do these first.
    - Fieldnote: add `en-EU` and `en-INTL`. `fr-CA`, `en-GB`, `de-DE` and `fr-FR` already exist; leave `ar-AE`, `ja-JP` and `es-MX` in place for other demos. Nothing is removed or renamed.
    - Kestrel: `en-GB`, `en-EU`
    - Harborline: `en-GB`, `en-EU`, `de-DE`, `fr-FR`
-3. **Targeting.** In each space, go to Settings → Targeting → Custom Targeting:
-   - New attribute `region`, type String, enum `us`, `ca`, `uk`, `pan-euro`, `global-e`.
-   - `market`, type String. Fieldnote already has it; extend its enum with `ie nl dk se no fi at ch be lu au nz sg sa za`. In the new spaces, create it with the country codes that brand sells into.
+3. **Targeting.** In Settings → Targeting → Custom Targeting, the `market` attribute needs the values `us`, `ca`, `uk`, `pan-euro`, `global-e`. ✅ Done in Fieldnote (2026-12-01), added alongside the existing `de`, `fr`, `ae` and `jp`, which stay for older entries such as "UAE Market — Homepage".
 4. **Models in the new spaces.**
    - `landing-page` (page model; fields `title` text, `campaignCode` text, `url` text, `blocks`) and `homepage` (section model, `blocks`). Copy the field definitions from Fieldnote.
    - Preview URLs: `http://localhost:3001` for Kestrel and `http://localhost:3002` for Harborline, or their deploy URLs.
@@ -105,14 +103,14 @@ It is idempotent because it matches entries by name. The default window is 3 Dec
 
 - [ ] `/en-dk/holiday-gifting` shows the **Pan-Euro** hero in English. `/de-at/holiday-gifting` shows it in German.
 - [ ] `/en-gb/holiday-gifting` shows the Global entry in UK English ("rucksack", "24 December"). `/en-au/holiday-gifting` shows the "duties included" en-INTL copy.
-- [ ] In the Builder UI, the Global entry's Targeting shows **region is us, ca, uk, global-e**. The seed writes `operator: "is"` with an array value, which is what a multi-select enum rule should look like. If the UI shows anything else, re-pick the values there.
+- [ ] In the Builder UI, the Global entry's Targeting shows **market is us, ca, uk, global-e** and the Pan-Euro entry shows **market is pan-euro**. Both were set through the CMS MCP on 2026-12-01.
 - [ ] **Existing** inline-localized content (homepage etc.) on `/en-dk`, `/en-au`, `/fr-ca` and `/en-gb` still renders. Page and homepage fetches now resolve LocalizedValues in the app with a fallback chain (`src/lib/localize.ts`: fr-CA → fr-FR → Default, en-EU/en-INTL → en-GB → Default), so untranslated locales fall back instead of rendering blank, and `/fr-ca` and `/en-gb` look exactly as they did before markets until someone adds fr-CA or en-GB values.
 - [ ] The Scheduler shows both Holiday Gifting entries with the 6-hour stagger.
 - [ ] The Kestrel and Harborline deploys pick up their token themes. Kestrel uses a serif display face and square corners; Harborline uses pill buttons and teal.
 
 ## Demo beat (about 6 minutes)
 
-1. **`/demo-switcher` market map.** "22 country URLs, 5 regions, 7 translated locales. Your Global-E and Pan-Euro buckets are regions. Your `en-dk`/`en-se` pages share one English."
+1. **`/demo-switcher` market map.** "22 country URLs, 5 regions, 7 translated locales. Your Global-E and Pan-Euro sites are one targeting value each. Your `en-dk`/`en-se` pages share one English."
 2. **Ship-to switcher** on `/holiday-gifting`: Denmark, then Germany, then the UK, then Australia. Same URL, different copy and offer, all server-rendered.
 3. **The Global entry** in the editor: one entry, a locale dropdown with 7 locales, globe icons on the fields. "One entry, one schedule."
 4. **Scheduler:** Pan-Euro is 6 hours ahead. "Two schedules for two genuinely different campaigns, not twelve."

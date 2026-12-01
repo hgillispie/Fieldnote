@@ -57,8 +57,13 @@ describe("markets", () => {
     const at = resolveMarketSegment("de-at", fieldnote);
     expect(fetchLocale(dk)).toBe("en-EU");
     expect(fetchLocale(at)).toBe("de-DE");
-    expect(marketUserAttributes(dk)).toEqual({ region: "pan-euro", market: "dk" });
-    expect(marketUserAttributes(at)).toEqual({ region: "pan-euro", market: "at" });
+    expect(marketUserAttributes(dk)).toEqual({ region: "pan-euro", market: "pan-euro" });
+    expect(marketUserAttributes(at)).toEqual({ region: "pan-euro", market: "pan-euro" });
+    expect(marketUserAttributes(resolveMarketSegment("en-gb", fieldnote))).toEqual({
+      region: "uk",
+      market: "uk",
+    });
+    expect(marketUserAttributes(resolveMarketSegment("en-ae", fieldnote)).market).toBe("global-e");
   });
 
   it("treats the unprefixed URL as the US base entry", () => {

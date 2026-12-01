@@ -253,8 +253,9 @@ Full write-up, manual setup list and demo beat: `docs/08-multi-brand-localizatio
   `[data-brand]` token overrides in `globals.css`, never component forks. Unset brand =
   fieldnote, so existing deploys are unchanged.
 - **Markets → regions → content locales** (`src/lib/markets.ts`). URL prefix `/en-dk/…`
-  resolves first in `[...slug]/page.tsx`, sets `locale` *and* `region`/`market`
-  userAttributes from the path (no cookie read). `/:market` alone renders that market's
+  resolves first in `[...slug]/page.tsx`, sets `locale` *and* `market` (the site:
+  us/ca/uk/pan-euro/global-e, matching the space's `market` enum; UK is `uk`, not `gb`)
+  plus `region` (same value) as userAttributes from the path (no cookie read). `/:market` alone renders that market's
   homepage. Legacy `/ar-ae/…` and `?locale=` still work. `src/proxy.ts` rewrites
   market-prefixed code-owned routes (shop/[category], products, blog, help) to the
   unprefixed route instead of 404ing.
@@ -267,11 +268,18 @@ Full write-up, manual setup list and demo beat: `docs/08-multi-brand-localizatio
   then Default. Keeps `/fr-ca` and `/en-gb` rendering exactly as before markets.
 - **Scope (Hunter, 2026-12-01):** the Fossil demo stays in the Fieldnote space; the
   Kestrel/Harborline spaces exist only to show in the space switcher. Builder space
-  changes for this work are additive only (new locales, new `region` attribute, new
-  `market` enum values, new entries) — never remove or rename existing ones.
+  changes for this work are additive only (new locales `en-EU`/`en-INTL`, new `market`
+  enum values `pan-euro`/`global-e`, new entries) — never remove or rename existing ones.
 - **Scripts (tsx, need real network):** `npm run seed:holiday` (two region-scheduled
   `landing-page` entries at `/holiday-gifting`), `npm run tms:export` / `tms:import`
   (XLIFF 1.2 round-trip, lib in `src/lib/tms/xliff.ts`). Dry run by default.
+- **Holiday campaign content (2026-12-01, via CMS MCP, drafts):** `landing-page`
+  entries "Holiday Gifting 2026 — Global" (`461e795d37344a5dbb11581cd4915941`, market is
+  us/ca/uk/global-e, 3 Dec 00:00 America/New_York → 24 Dec) and "— Pan-Euro"
+  (`4ad4f637499a40df8dce1f0d7bb10c29`, market is pan-euro, 3 Dec 00:00 Europe/Paris).
+  fr-CA left untranslated on purpose (falls back to fr-FR; TMS beat fills it). The MCP
+  has no publish tool, so Hunter publishes in the UI. They only match once this branch's
+  code (which sends `market`) is what the demo site runs.
 - `next dev` refuses a second dev server in the same checkout (Next 16), so run one
   brand at a time.
 
