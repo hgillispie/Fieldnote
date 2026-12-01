@@ -1,11 +1,18 @@
 import { notFound } from "next/navigation";
 import { isPreviewing } from "@builder.io/sdk-react";
 import { fetchPageEntry } from "@/lib/builder-page";
+import { fetchHomepage } from "@/lib/builder-homepage";
 import { RenderBuilderContent } from "@/components/RenderBuilderContent";
+import { ACTIVE_BRAND } from "@/lib/brands";
 import {
   resolveLocaleFromFirstSegment,
   resolveRequestedLocale,
 } from "@/lib/locale";
+import {
+  fetchLocale,
+  marketUserAttributes,
+  resolveMarketSegment,
+} from "@/lib/markets";
 
 /**
  * ENTERPRISE PATTERN: MULTIPLE PAGE MODEL TYPES
@@ -26,7 +33,9 @@ import {
  *                                                                   strangler-fig'd against
  *                                                                   a mock Contentful client
  *                                                                   — see that file
- *   /:locale?/*                   src/app/[...slug]/page.tsx (here) landing-page, then page
+ *   /:market                      src/app/[...slug]/page.tsx (here) homepage, for that market
+ *   /:market?/*                   src/app/[...slug]/page.tsx (here) landing-page, then page
+ *   /:locale/*  (legacy)          src/app/[...slug]/page.tsx (here) same, language-only prefix
  *
  * WHY landing-page AND page ARE SEPARATE MODELS INSTEAD OF ONE GENERIC "page"
  * A single catch-all "page" model, with every field optional, is the fastest
@@ -105,10 +114,33 @@ export default async function CatchAllPage({
   const { slug } = await params;
   const rawSearchParams = await searchParams;
   const { locale: queryLocale } = rawSearchParams;
-  const { locale: pathLocale, consumedSegment } =
-    resolveLocaleFromFirstSegment(slug[0]);
+
+  // ENTERPRISE PATTERN: MARKETS → REGIONS → CONTENT LOCALES
+  // A market prefix (`/en-dk/...`, `/de-at/...`) resolves first — it carries
+  // the content locale *and* the region/market targeting attributes, all
+  // derived from the URL path, so no cookie or header has to be read to
+  // personalize by region (the page is cacheable per URL; the `?locale=`
+  // demo override is the only thing keeping it dynamic). Only when
+  // the first segment isn't one of this brand's markets do we fall back to
+  // the legacy language-only prefixes (`/ar-ae/...`, `/ja-jp/...`). See
+  // `src/lib/markets.ts`.
+  const market = resolveMarketSegment(slug[0], ACTIVE_BRAND.markets);
+  const legacy = market ? null : resolveLocaleFromFirstSegment(slug[0]);
+  const pathLocale = market ? fetchLocale(market) : legacy?.locale;
+  const consumedSegment = market ? true : !!legacy?.consumedSegment;
   const locale = resolveRequestedLocale(queryLocale, pathLocale);
   const pathSegments = consumedSegment ? slug.slice(1) : slug;
+  const targeting = marketUserAttributes(market);
+
+  // `/en-dk` on its own is that market's homepage, not a 404.
+  if (market && pathSegments.length === 0) {
+    const content = await fetchHomepage({ locale, ...targeting });
+    return (
+      <main className="flex-1">
+        <RenderBuilderContent content={content} model="homepage" locale={locale} />
+      </main>
+    );
+  }
 
   if (
     pathSegments.length === 0 ||
@@ -124,7 +156,7 @@ export default async function CatchAllPage({
   // landing-page first (time-boxed campaign override), page second (the
   // generic catch-all). Both calls fail soft to `null`, matching every other
   // Builder fetch in this app.
-  const entry = await fetchPageEntry({ urlPath, locale }, locale);
+  const entry = await fetchPageEntry({ urlPath, locale, ...targeting }, locale);
 
   if (!entry) {
     // BUILDER PREVIEW ESCAPE HATCH

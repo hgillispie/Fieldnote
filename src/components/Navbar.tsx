@@ -3,7 +3,14 @@
 import Link from "next/link";
 import { Suspense, useEffect, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { ACTIVE_BRAND } from "@/lib/brands";
 import { DEMO_LOCALE_OPTIONS } from "@/lib/locale";
+import {
+  HOME_MARKET_CODE,
+  marketHref,
+  marketsByRegion,
+  splitMarketPath,
+} from "@/lib/markets";
 import { SHOP_CATEGORIES } from "@/lib/shop-categories";
 import { SearchBox } from "@/components/builder/SearchBox";
 
@@ -200,39 +207,90 @@ function ChevronIcon() {
   );
 }
 
-// Demo-only: switches the `?locale=` query param so a live sales demo can
-// change locale without hand-editing the URL. Isolated in its own
-// `Suspense` boundary (below) since `useSearchParams` requires one.
-function LocaleSwitcher() {
+// "Ship to" market switcher — the same shape as a real multi-region
+// storefront's country selector. Markets are grouped by region (the bucket a
+// merchandising team schedules against) and switch the URL *path*
+// (`/en-dk/...`), which is what carries the content locale and the
+// region/market targeting attributes server-side. See `src/lib/markets.ts`.
+//
+// The flagship also keeps its legacy language-preview options (Arabic RTL,
+// Japanese, Mexican Spanish) under a separate group. Those still use the
+// `?locale=` query param, so existing demo scripts keep working unchanged.
+// Isolated in its own `Suspense` boundary (below) since `useSearchParams`
+// requires one.
+const LEGACY_PREFIX = "locale:";
+const MARKET_GROUPS = marketsByRegion(ACTIVE_BRAND.markets);
+const LEGACY_LOCALE_OPTIONS =
+  ACTIVE_BRAND.id === "fieldnote"
+    ? DEMO_LOCALE_OPTIONS.filter((option) =>
+        ["ar-AE", "ja-JP", "es-MX"].includes(option.value),
+      )
+    : [];
+
+// "Belgium · FR · EUR", "Denmark · DKK" — language only when it isn't English.
+function marketLabel(market: { countryName: string; htmlLang: string; currency: string }) {
+  const language = market.htmlLang.split("-")[0].toUpperCase();
+  return [market.countryName, language === "EN" ? null : language, market.currency]
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function MarketSwitcher() {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const current = searchParams.get("locale") ?? "";
+  const { market, rest } = splitMarketPath(pathname, ACTIVE_BRAND.markets);
+  const queryLocale = searchParams.get("locale");
+  const current = queryLocale
+    ? `${LEGACY_PREFIX}${queryLocale}`
+    : (market?.code ?? HOME_MARKET_CODE);
 
   function handleChange(event: { target: { value: string } }) {
     const value = event.target.value;
     const params = new URLSearchParams(searchParams.toString());
-    if (value) {
-      params.set("locale", value);
-    } else {
-      params.delete("locale");
+
+    if (value.startsWith(LEGACY_PREFIX)) {
+      params.set("locale", value.slice(LEGACY_PREFIX.length));
+      const query = params.toString();
+      router.push(rest + (query ? "?" + query : ""));
+      return;
     }
+
+    params.delete("locale");
     const query = params.toString();
-    router.push(pathname + (query ? "?" + query : ""));
+    const next = splitMarketPath(`/${value}`, ACTIVE_BRAND.markets).market;
+    router.push(marketHref(rest, next) + (query ? "?" + query : ""));
   }
 
   return (
     <select
-      aria-label="Locale"
+      aria-label="Ship to"
       value={current}
       onChange={handleChange}
-      className="rounded-full border border-surface/20 bg-primary px-2 py-1 text-xs font-medium text-sand/90 transition hover:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
+      className="max-w-48 rounded-full border border-surface/20 bg-primary px-2 py-1 text-xs font-medium text-sand/90 transition hover:border-accent focus:outline-none focus:ring-1 focus:ring-accent"
     >
-      {DEMO_LOCALE_OPTIONS.map((option) => (
-        <option key={option.value} value={option.value} className="text-ink">
-          {option.label}
-        </option>
+      {MARKET_GROUPS.map(({ region, markets }) => (
+        <optgroup key={region.id} label={region.label} className="text-ink">
+          {markets.map((option) => (
+            <option key={option.code} value={option.code} className="text-ink">
+              {marketLabel(option)}
+            </option>
+          ))}
+        </optgroup>
       ))}
+      {LEGACY_LOCALE_OPTIONS.length > 0 && (
+        <optgroup label="Language preview (?locale=)" className="text-ink">
+          {LEGACY_LOCALE_OPTIONS.map((option) => (
+            <option
+              key={option.value}
+              value={`${LEGACY_PREFIX}${option.value}`}
+              className="text-ink"
+            >
+              {option.label}
+            </option>
+          ))}
+        </optgroup>
+      )}
     </select>
   );
 }
@@ -242,6 +300,9 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [shopMobileOpen, setShopMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  // Keep the shopper inside their market as they navigate.
+  const { market } = splitMarketPath(usePathname(), ACTIVE_BRAND.markets);
+  const href = (path: string) => marketHref(path, market);
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 8);
@@ -258,7 +319,7 @@ export function Navbar() {
     >
       <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
         <Link
-          href="/"
+          href={href("/")}
           className="flex items-center gap-2 text-surface"
           onClick={() => setMobileOpen(false)}
         >
@@ -266,14 +327,14 @@ export function Navbar() {
             <MarkIcon />
           </span>
           <span className="font-display text-xl font-semibold uppercase tracking-wide">
-            Fieldnote
+            {ACTIVE_BRAND.name}
           </span>
         </Link>
 
         <nav className="hidden md:flex md:items-center md:gap-8">
           <div className="group relative">
             <Link
-              href="/shop"
+              href={href("/shop")}
               className="flex items-center gap-1 text-sm font-medium tracking-wide text-sand/90 transition hover:text-accent"
             >
               Shop
@@ -291,7 +352,7 @@ export function Navbar() {
                 {SHOP_CATEGORIES.map((category) => (
                   <Link
                     key={category.slug}
-                    href={`/shop/${category.slug}`}
+                    href={href(`/shop/${category.slug}`)}
                     className="block px-4 py-2 text-sm text-sand/90 transition hover:bg-surface/10 hover:text-accent"
                   >
                     {category.label}
@@ -303,7 +364,7 @@ export function Navbar() {
           {NAV_LINKS.map((link) => (
             <Link
               key={link.href}
-              href={link.href}
+              href={href(link.href)}
               className="text-sm font-medium tracking-wide text-sand/90 transition hover:text-accent"
             >
               {link.label}
@@ -314,7 +375,7 @@ export function Navbar() {
         <div className="flex items-center gap-1">
           <div className="hidden sm:block">
             <Suspense fallback={null}>
-              <LocaleSwitcher />
+              <MarketSwitcher />
             </Suspense>
           </div>
           <button
@@ -327,14 +388,14 @@ export function Navbar() {
             <SearchIcon />
           </button>
           <Link
-            href="/account"
+            href={href("/account")}
             aria-label="Account"
             className="rounded-full p-2 text-sand/90 transition hover:bg-surface/10 hover:text-accent"
           >
             <AccountIcon />
           </Link>
           <Link
-            href="/cart"
+            href={href("/cart")}
             aria-label="Cart"
             className="rounded-full p-2 text-sand/90 transition hover:bg-surface/10 hover:text-accent"
           >
@@ -371,7 +432,7 @@ export function Navbar() {
             <div className="border-b border-surface/10 pb-1">
               <div className="flex items-center justify-between">
                 <Link
-                  href="/shop"
+                  href={href("/shop")}
                   onClick={() => setMobileOpen(false)}
                   className="flex-1 py-2.5 text-sm font-medium tracking-wide text-sand/90 transition hover:text-accent"
                 >
@@ -396,7 +457,7 @@ export function Navbar() {
                   {SHOP_CATEGORIES.map((category) => (
                     <Link
                       key={category.slug}
-                      href={`/shop/${category.slug}`}
+                      href={href(`/shop/${category.slug}`)}
                       onClick={() => setMobileOpen(false)}
                       className="py-2 text-sm text-sand/80 transition hover:text-accent"
                     >
@@ -409,7 +470,7 @@ export function Navbar() {
             {NAV_LINKS.map((link) => (
               <Link
                 key={link.href}
-                href={link.href}
+                href={href(link.href)}
                 onClick={() => setMobileOpen(false)}
                 className="py-2.5 text-sm font-medium tracking-wide text-sand/90 transition hover:text-accent"
               >
@@ -418,7 +479,7 @@ export function Navbar() {
             ))}
             <div className="border-t border-surface/10 py-3 sm:hidden">
               <Suspense fallback={null}>
-                <LocaleSwitcher />
+                <MarketSwitcher />
               </Suspense>
             </div>
           </div>

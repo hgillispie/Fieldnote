@@ -1,6 +1,32 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
 import { DEMO_SESSION_COOKIE, decodeDemoSession } from "@/lib/demo-session";
+import { ACTIVE_BRAND } from "@/lib/brands";
+import { splitMarketPath } from "@/lib/markets";
+
+/**
+ * MARKET PREFIXES ON CODE-OWNED ROUTES
+ *
+ * Builder-owned URLs (`/en-dk`, `/en-dk/holiday-gifting`) resolve their
+ * market in `[...slug]/page.tsx`. Code-owned routes (`/shop/[category]`,
+ * `/products/[slug]`, `/blog`, `/help/[slug]`) don't know about markets yet,
+ * so a market-prefixed request to one of them is rewritten to the unprefixed
+ * route — the shopper keeps their market URL (and the navbar keeps them in
+ * it) instead of hitting a 404. Localizing those routes is a per-route
+ * decision (PDP copy usually comes from the PIM, not the CMS), not a proxy one.
+ */
+const CODE_OWNED_ROOTS = new Set(["blog", "help", "products", "preview", "demo-switcher", "api"]);
+
+function codeOwnedRewrite(request: NextRequest): URL | null {
+  const { market, rest } = splitMarketPath(request.nextUrl.pathname, ACTIVE_BRAND.markets);
+  if (!market) return null;
+  const [, first = "", second] = rest.split("/");
+  const isCodeOwned = CODE_OWNED_ROOTS.has(first) || (first === "shop" && !!second);
+  if (!isCodeOwned) return null;
+  const url = request.nextUrl.clone();
+  url.pathname = rest;
+  return url;
+}
 
 /**
  * ENTERPRISE PATTERN: TARGETING (reading attributes on every request)
@@ -48,6 +74,11 @@ export function proxy(request: NextRequest) {
   headers.set("x-fn-market", attributes.market ?? "");
   headers.set("x-fn-campaign-source", attributes.campaignSource ?? "");
   headers.set("x-fn-device", attributes.device ?? "");
+
+  const rewrite = codeOwnedRewrite(request);
+  if (rewrite) {
+    return NextResponse.rewrite(rewrite, { request: { headers } });
+  }
 
   return NextResponse.next({ request: { headers } });
 }

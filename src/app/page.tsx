@@ -1,8 +1,7 @@
-import { fetchOneEntry } from "@builder.io/sdk-react";
 import { RenderBuilderContent } from "@/components/RenderBuilderContent";
-import { BUILDER_API_KEY } from "@/lib/builder-config";
-import { builderFetch } from "@/lib/builder-fetch";
+import { fetchHomepage } from "@/lib/builder-homepage";
 import { resolveRequestedLocale } from "@/lib/locale";
+import { marketUserAttributes } from "@/lib/markets";
 
 // ENTERPRISE PATTERN: SERVER-SIDE RENDERING
 //
@@ -90,20 +89,16 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   // ENTERPRISE PATTERN: EXTERNAL DATA INTO COMPONENTS — the Builder-content
   // equivalent of the Shopify fallback in `/api/shopify-products/route.ts`.
   // Fails soft: a Builder CDN hiccup degrades to an empty render, never a
-  // crashed page. Every data-bound fetch in this app follows this shape.
-  const content = await fetchOneEntry({
-    apiKey: BUILDER_API_KEY,
-    model: "homepage",
-    userAttributes: {
-      urlPath: "/",
-      locale,
-    },
+  // crashed page. Every data-bound fetch in this app follows this shape
+  // (the catch lives in `fetchHomepage`).
+  //
+  // `/` is the home market (US). Every other market's homepage lives at
+  // `/:market` and is resolved by `[...slug]/page.tsx` through the same
+  // `fetchHomepage` — see `src/lib/markets.ts` for why the market comes from
+  // the path rather than a cookie (each market URL stays independently cacheable).
+  const content = await fetchHomepage({
     locale,
-    enrich: true,
-    fetch: builderFetch,
-  }).catch((error) => {
-    console.error("Failed to fetch homepage content from Builder:", error);
-    return null;
+    ...marketUserAttributes(undefined),
   });
 
   return (

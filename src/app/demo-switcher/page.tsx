@@ -3,12 +3,14 @@ import { fetchOneEntry } from "@builder.io/sdk-react";
 import { builderFetch } from "@/lib/builder-fetch";
 import { DEMO_SEGMENTS, getDemoUserAttributes } from "@/lib/demo-targeting";
 import { PersonaButtons } from "./PersonaButtons";
+import { MarketMap } from "./MarketMap";
 import { BUILDER_API_KEY } from "@/lib/builder-config";
+import { ACTIVE_BRAND } from "@/lib/brands";
 
 // Excluded from search/sitemap — this is an internal demo tool, not a real
 // page, and should never be indexed or linked from anywhere in the app.
 export const metadata: Metadata = {
-  title: "Demo switcher — Fieldnote",
+  title: `Demo switcher — ${ACTIVE_BRAND.name}`,
   robots: { index: false, follow: false },
 };
 
@@ -64,6 +66,8 @@ export default async function DemoSwitcherPage() {
             : "No published homepage entry resolved for these attributes (expected on a fresh space with only draft content)."}
         </p>
       </div>
+
+      <MarketMap />
     </main>
   );
 }

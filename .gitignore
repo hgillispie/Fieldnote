@@ -39,3 +39,6 @@ Thumbs.db
 
 # content migration backups (scripts/content)
 .content-backups/
+
+# TMS round-trip working folders (scripts/tms)
+/translations/
