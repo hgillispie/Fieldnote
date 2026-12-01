@@ -258,9 +258,17 @@ Full write-up, manual setup list and demo beat: `docs/08-multi-brand-localizatio
   homepage. Legacy `/ar-ae/…` and `?locale=` still work. `src/proxy.ts` rewrites
   market-prefixed code-owned routes (shop/[category], products, blog, help) to the
   unprefixed route instead of 404ing.
-- **SDK finding:** Gen 2's client-side LocalizedValue resolver (`Wt` in blocks-exports)
-  uses `value[locale]` with **no Default fallback**. Server-side API fallback for missing
-  locale keys is unverified; see the doc's verify list.
+- **SDK findings:** Gen 2's client-side LocalizedValue resolver (`Wt` in blocks-exports)
+  uses `value[locale]` with **no fallback**, and `fetchOneEntry` copies
+  `userAttributes.locale` into the API's `locale` param (so the API resolves fields
+  itself). Page/homepage fetches therefore use `fetchLocalizedEntry` (`fetchEntries`
+  limit 1, locale only as a targeting attribute) + `resolveLocalizedContent`
+  (`src/lib/localize.ts`) with an explicit chain: fr-CA → fr-FR, en-EU/en-INTL → en-GB,
+  then Default. Keeps `/fr-ca` and `/en-gb` rendering exactly as before markets.
+- **Scope (Hunter, 2026-12-01):** the Fossil demo stays in the Fieldnote space; the
+  Kestrel/Harborline spaces exist only to show in the space switcher. Builder space
+  changes for this work are additive only (new locales, new `region` attribute, new
+  `market` enum values, new entries) — never remove or rename existing ones.
 - **Scripts (tsx, need real network):** `npm run seed:holiday` (two region-scheduled
   `landing-page` entries at `/holiday-gifting`), `npm run tms:export` / `tms:import`
   (XLIFF 1.2 round-trip, lib in `src/lib/tms/xliff.ts`). Dry run by default.

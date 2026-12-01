@@ -72,7 +72,7 @@ API or MCP path). Do these first.
 
 1. **Create two spaces** in the same org as Fieldnote: `Kestrel` and `Harborline`. For each one, copy the Public API key and create a private key (`bpk-…`).
 2. **Locales.** In each space, go to Settings → Localization and add these codes, spelled exactly as shown:
-   - Fieldnote: add `en-EU` and `en-INTL`. `fr-CA`, `en-GB`, `de-DE` and `fr-FR` already exist; leave `ar-AE`, `ja-JP` and `es-MX` in place for other demos.
+   - Fieldnote: add `en-EU` and `en-INTL`. `fr-CA`, `en-GB`, `de-DE` and `fr-FR` already exist; leave `ar-AE`, `ja-JP` and `es-MX` in place for other demos. Nothing is removed or renamed.
    - Kestrel: `en-GB`, `en-EU`
    - Harborline: `en-GB`, `en-EU`, `de-DE`, `fr-FR`
 3. **Targeting.** In each space, go to Settings → Targeting → Custom Targeting:
@@ -106,9 +106,7 @@ It is idempotent because it matches entries by name. The default window is 3 Dec
 - [ ] `/en-dk/holiday-gifting` shows the **Pan-Euro** hero in English. `/de-at/holiday-gifting` shows it in German.
 - [ ] `/en-gb/holiday-gifting` shows the Global entry in UK English ("rucksack", "24 December"). `/en-au/holiday-gifting` shows the "duties included" en-INTL copy.
 - [ ] In the Builder UI, the Global entry's Targeting shows **region is us, ca, uk, global-e**. The seed writes `operator: "is"` with an array value, which is what a multi-select enum rule should look like. If the UI shows anything else, re-pick the values there.
-- [ ] **Existing** inline-localized content (homepage etc.) on `/en-dk` and `/en-au`. Those entries have no `en-EU`/`en-INTL` values yet.
-  - If fields render **blank** instead of falling back to Default, either add the values or temporarily point those markets at `Default` in `src/lib/markets.ts`.
-  - The Gen 2 SDK's own client-side resolver (editor preview) does **not** fall back: it uses `value[locale]` only.
+- [ ] **Existing** inline-localized content (homepage etc.) on `/en-dk`, `/en-au`, `/fr-ca` and `/en-gb` still renders. Page and homepage fetches now resolve LocalizedValues in the app with a fallback chain (`src/lib/localize.ts`: fr-CA → fr-FR → Default, en-EU/en-INTL → en-GB → Default), so untranslated locales fall back instead of rendering blank, and `/fr-ca` and `/en-gb` look exactly as they did before markets until someone adds fr-CA or en-GB values.
 - [ ] The Scheduler shows both Holiday Gifting entries with the 6-hour stagger.
 - [ ] The Kestrel and Harborline deploys pick up their token themes. Kestrel uses a serif display face and square corners; Harborline uses pill buttons and teal.
 
