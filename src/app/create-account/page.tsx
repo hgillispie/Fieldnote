@@ -38,7 +38,7 @@ export default function CreateAccountPage() {
             </p>
             <div className="flex items-center gap-2 pt-2">
               <span aria-hidden="true" className="h-px w-6 bg-sand" />
-              <p className="text-[10px] uppercase tracking-[0.05em] text-sand">
+              <p className="text-xs uppercase tracking-[0.05em] text-sand">
                 Fieldnote / Built for the elements
               </p>
             </div>
