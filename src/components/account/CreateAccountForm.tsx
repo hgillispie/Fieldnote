@@ -1,8 +1,11 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useId, useState } from "react";
 import type { FormEvent } from "react";
+import { saveProfile } from "@/lib/profile-store";
+import { ProfilePhotoField } from "./ProfilePhotoField";
 
 interface FieldErrors {
   name?: string;
@@ -52,36 +55,33 @@ const TEXT_LINK =
 
 export function CreateAccountForm() {
   const id = useId();
+  const router = useRouter();
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [errors, setErrors] = useState<FieldErrors>({});
-  const [created, setCreated] = useState(false);
+  const [photo, setPhoto] = useState<string | null>(null);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const nextErrors = validate(name, email, password);
     setErrors(nextErrors);
-    if (Object.keys(nextErrors).length === 0) setCreated(true);
-  }
+    setSubmitError(null);
+    if (Object.keys(nextErrors).length > 0) return;
 
-  if (created) {
-    return (
-      <div
-        role="status"
-        className="flex flex-col gap-3 rounded-md border border-sand bg-surface p-6"
-      >
-        <p className="font-display text-xl font-medium text-ink">
-          Welcome to Fieldnote, {name.trim().split(" ")[0]}.
-        </p>
-        <p className="text-sm leading-normal text-slate">
-          Your account details are saved for {email.trim()}. Your next chapter starts here.
-        </p>
-        <Link href="/shop" className={`${TEXT_LINK} w-fit`}>
-          Start shopping
-        </Link>
-      </div>
-    );
+    const saved = saveProfile({
+      name: name.trim(),
+      email: email.trim(),
+      photo: photo ?? undefined,
+    });
+    if (!saved) {
+      setSubmitError(
+        "We couldn’t save your profile in this browser. Try a smaller photo or remove it.",
+      );
+      return;
+    }
+    router.push("/profile");
   }
 
   const nameId = `${id}-name`;
@@ -91,6 +91,8 @@ export function CreateAccountForm() {
 
   return (
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-6">
+      <ProfilePhotoField value={photo} onChange={setPhoto} />
+
       <div className="flex flex-col gap-1.5">
         <label htmlFor={nameId} className="text-xs font-semibold text-ink">
           Full name
@@ -160,6 +162,12 @@ export function CreateAccountForm() {
           Use at least 8 characters, including a number.
         </p>
       </div>
+
+      {submitError && (
+        <p role="alert" className="text-sm text-danger">
+          {submitError}
+        </p>
+      )}
 
       <button
         type="submit"
