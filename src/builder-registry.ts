@@ -502,10 +502,18 @@ export const CUSTOM_COMPONENTS: RegisteredComponent[] = [
       {
         name: "source",
         type: "text",
-        enum: ["product", "static"],
+        enum: ["product", "shopify", "static"],
         defaultValue: "static",
         helperText:
-          "product pulls live data from the Product model; static (default) uses the fields below.",
+          "product pulls from the Product model; shopify pulls a live product from the connected Shopify store; static (default) uses the fields below.",
+      },
+      {
+        name: "shopifyHandle",
+        // Plugin-provided type: opens a searchable Shopify product picker with
+        // thumbnails. Requires the Builder Shopify plugin connected in the space.
+        type: "ShopifyProductHandle",
+        helperText: "Choose a product from your Shopify store.",
+        showIf: (options: Map<string, unknown>) => options.get("source") === "shopify",
       },
       {
         name: "product",
