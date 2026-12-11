@@ -251,14 +251,14 @@ export function ProductGrid({
         linkLabel={linkLabel}
         linkHref={linkHref}
       />
-      <div className={`grid gap-6 lg:gap-8 ${COLUMN_CLASSES[columns]}`}>
+      <div className={`grid gap-4 lg:gap-5 ${COLUMN_CLASSES[columns]}`}>
         {items.map((item) => (
           <a
             key={item.href}
             href={item.href}
             className="group block overflow-hidden rounded-lg border border-sand bg-surface"
           >
-            <div className="relative aspect-square overflow-hidden bg-surface-alt">
+            <div className="relative aspect-[4/3] overflow-hidden bg-surface-alt">
               {item.image ? (
                 <img
                   src={item.image}
@@ -271,16 +271,16 @@ export function ProductGrid({
                 </div>
               )}
               {item.badge && (
-                <span className="absolute left-3 top-3 rounded-full bg-ink px-3 py-1 text-xs font-medium text-surface">
+                <span className="absolute left-2 top-2 rounded-full bg-ink px-2.5 py-0.5 text-xs font-medium text-surface">
                   {item.badge}
                 </span>
               )}
             </div>
-            <div className="flex flex-col gap-1.5 p-5">
+            <div className="flex flex-col gap-1 p-3">
               {item.category && (
                 <p className="text-xs uppercase tracking-wide text-slate">{item.category}</p>
               )}
-              <h3 className="font-display text-base text-ink">{item.name}</h3>
+              <h3 className="font-display text-sm text-ink">{item.name}</h3>
               <p className="text-sm text-slate">
                 {formatPrice(item.price, item.currency)}
               </p>
