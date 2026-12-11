@@ -1,10 +1,11 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { resolveReference, type BuilderReference } from "@/lib/builder-refs";
 import { firstBadge, type ProductBadges } from "@/lib/product-badges";
 import { EditorEmptyState } from "./EditorEmptyState";
 
-type ProductCardSource = "product" | "static";
+type ProductCardSource = "product" | "shopify" | "static";
 
 interface ProductData {
   name?: string;
@@ -18,6 +19,7 @@ interface ProductData {
 interface ProductCardProps {
   source?: ProductCardSource;
   product?: BuilderReference<ProductData> | null;
+  shopifyHandle?: string;
   staticName?: string;
   staticPrice?: number;
   staticCurrency?: string;
@@ -26,6 +28,16 @@ interface ProductCardProps {
   staticHref?: string;
   staticBadge?: string;
   attributes?: Record<string, unknown>;
+}
+
+interface ShopifyCardData {
+  name: string;
+  price: number;
+  currency: string;
+  image?: string;
+  imageAlt?: string;
+  href: string;
+  badge?: string;
 }
 
 function formatPrice(price: number, currency: string) {
@@ -38,6 +50,7 @@ function formatPrice(price: number, currency: string) {
 export function ProductCard({
   source = "static",
   product,
+  shopifyHandle,
   staticName,
   staticPrice,
   staticCurrency = "USD",
@@ -52,25 +65,43 @@ export function ProductCard({
   // data-bound component needs, since the referenced entry may not resolve.
   const resolved = source === "product" ? resolveReference(product) : undefined;
 
-  const name = resolved?.name ?? staticName;
-  const price = resolved?.price ?? staticPrice;
-  const currency = resolved?.currency ?? staticCurrency;
-  const href = resolved?.slug ? `/products/${resolved.slug}` : staticHref || "/shop";
-  const image = resolved?.images?.[0]?.image ?? staticImage;
-  const badge = firstBadge(resolved?.badges) ?? staticBadge;
-  const imageAlt = resolved?.name ?? staticImageAlt ?? name ?? "";
+  const [shopify, setShopify] = useState<ShopifyCardData | null>(null);
+  useEffect(() => {
+    if (source !== "shopify" || !shopifyHandle) {
+      setShopify(null);
+      return;
+    }
+    const controller = new AbortController();
+    fetch(`/api/shopify-product?handle=${encodeURIComponent(shopifyHandle)}`, { signal: controller.signal })
+      .then((res) => (res.ok ? (res.json() as Promise<ShopifyCardData>) : null))
+      .then(setShopify)
+      .catch(() => {});
+    return () => controller.abort();
+  }, [source, shopifyHandle]);
+
+  const fromShopify = source === "shopify" ? (shopify ?? undefined) : undefined;
+  const useStatic = source === "static";
+
+  const name = fromShopify?.name ?? resolved?.name ?? (useStatic ? staticName : undefined);
+  const price = fromShopify?.price ?? resolved?.price ?? (useStatic ? staticPrice : undefined);
+  const currency = fromShopify?.currency ?? resolved?.currency ?? staticCurrency;
+  const href =
+    fromShopify?.href ?? (resolved?.slug ? `/products/${resolved.slug}` : (useStatic && staticHref) || "/shop");
+  const image = fromShopify?.image ?? resolved?.images?.[0]?.image ?? (useStatic ? staticImage : undefined);
+  const badge = fromShopify?.badge ?? firstBadge(resolved?.badges) ?? (useStatic ? staticBadge : undefined);
+  const imageAlt = fromShopify?.imageAlt ?? resolved?.name ?? staticImageAlt ?? name ?? "";
 
   // The static fields are the editor's own fallback (pre-filled on insert by
   // the registry); with neither a resolved product nor those, render nothing.
   if (!name || typeof price !== "number") {
-    return <EditorEmptyState attributes={attributes} message="Pick a product or fill in the static fields." />;
+    return <EditorEmptyState attributes={attributes} message="Pick a product (Builder or Shopify) or fill in the static fields." />;
   }
 
   return (
     <a
       {...attributes}
       href={href}
-      className="group block overflow-hidden rounded-lg border border-sand bg-surface"
+      className="group block w-full max-w-75 overflow-hidden rounded-lg border border-sand bg-surface"
     >
       <div className="relative aspect-[4/3] overflow-hidden bg-surface-alt">
         {image ? (
