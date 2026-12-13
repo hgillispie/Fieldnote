@@ -84,6 +84,32 @@ export function resolveRequestedLocale(
   return pathDerivedLocale;
 }
 
+/**
+ * VISUAL EDITOR LOCALE PICKER
+ *
+ * When an editor picks a locale from the Visual Editor's locale dropdown,
+ * Builder reloads the preview iframe with `?builder.options.locale=<code>`.
+ * Neither this app nor the Gen 2 SDK read that param by default, so every
+ * locale previewed as Default and inline-localized fields looked empty.
+ *
+ * In the editor the chosen locale is used EXACTLY (no group mapping):
+ * someone editing en-GB copy must see en-GB, even though live `/en-gb`
+ * traffic is deliberately served Default by `LOCALE_GROUP_DEFAULTS`.
+ * The param only exists on editor/preview loads, so live visitors are
+ * unaffected. `Default` (or anything that isn't a locale code) → undefined.
+ */
+export const EDITOR_LOCALE_PARAM = "builder.options.locale";
+const LOCALE_CODE = /^[a-z]{2}(-[A-Za-z]{2,4})?$/;
+
+export function resolveEditorLocale(
+  searchParams: Record<string, string | string[] | undefined>,
+): string | undefined {
+  const raw = searchParams[EDITOR_LOCALE_PARAM];
+  const value = Array.isArray(raw) ? raw[0] : raw;
+  if (!value || value === "Default" || !LOCALE_CODE.test(value)) return undefined;
+  return value;
+}
+
 export function isRtlLocale(locale: string | undefined): boolean {
   return !!locale && RTL_LOCALES.has(locale);
 }

@@ -3,6 +3,7 @@ import { isPreviewing } from "@builder.io/sdk-react";
 import { fetchPageEntry } from "@/lib/builder-page";
 import { RenderBuilderContent } from "@/components/RenderBuilderContent";
 import {
+  resolveEditorLocale,
   resolveLocaleFromFirstSegment,
   resolveRequestedLocale,
 } from "@/lib/locale";
@@ -107,7 +108,10 @@ export default async function CatchAllPage({
   const { locale: queryLocale } = rawSearchParams;
   const { locale: pathLocale, consumedSegment } =
     resolveLocaleFromFirstSegment(slug[0]);
-  const locale = resolveRequestedLocale(queryLocale, pathLocale);
+  // The Visual Editor's locale picker wins in preview; see resolveEditorLocale.
+  const locale =
+    resolveEditorLocale(rawSearchParams) ??
+    resolveRequestedLocale(queryLocale, pathLocale);
   const pathSegments = consumedSegment ? slug.slice(1) : slug;
 
   if (
