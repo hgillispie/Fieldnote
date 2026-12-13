@@ -5,6 +5,7 @@ import { fetchHomepage } from "@/lib/builder-homepage";
 import { RenderBuilderContent } from "@/components/RenderBuilderContent";
 import { ACTIVE_BRAND } from "@/lib/brands";
 import {
+  resolveEditorLocale,
   resolveLocaleFromFirstSegment,
   resolveRequestedLocale,
 } from "@/lib/locale";
@@ -128,7 +129,10 @@ export default async function CatchAllPage({
   const legacy = market ? null : resolveLocaleFromFirstSegment(slug[0]);
   const pathLocale = market ? fetchLocale(market) : legacy?.locale;
   const consumedSegment = market ? true : !!legacy?.consumedSegment;
-  const locale = resolveRequestedLocale(queryLocale, pathLocale);
+  // The Visual Editor's locale picker wins in preview; see resolveEditorLocale.
+  const locale =
+    resolveEditorLocale(rawSearchParams) ??
+    resolveRequestedLocale(queryLocale, pathLocale);
   const pathSegments = consumedSegment ? slug.slice(1) : slug;
   const targeting = marketUserAttributes(market);
 

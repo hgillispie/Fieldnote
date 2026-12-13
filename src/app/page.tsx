@@ -1,6 +1,6 @@
 import { RenderBuilderContent } from "@/components/RenderBuilderContent";
 import { fetchHomepage } from "@/lib/builder-homepage";
-import { resolveRequestedLocale } from "@/lib/locale";
+import { resolveEditorLocale, resolveRequestedLocale } from "@/lib/locale";
 import { marketUserAttributes } from "@/lib/markets";
 
 // ENTERPRISE PATTERN: SERVER-SIDE RENDERING
@@ -79,12 +79,17 @@ import { marketUserAttributes } from "@/lib/markets";
 export const revalidate = 60;
 
 interface HomePageProps {
-  searchParams: Promise<{ locale?: string | string[] }>;
+  searchParams: Promise<
+    { locale?: string | string[] } & Record<string, string | string[] | undefined>
+  >;
 }
 
 export default async function HomePage({ searchParams }: HomePageProps) {
-  const { locale: queryLocale } = await searchParams;
-  const locale = resolveRequestedLocale(queryLocale);
+  const rawSearchParams = await searchParams;
+  const { locale: queryLocale } = rawSearchParams;
+  // The Visual Editor's locale picker wins in preview; see resolveEditorLocale.
+  const locale =
+    resolveEditorLocale(rawSearchParams) ?? resolveRequestedLocale(queryLocale);
 
   // ENTERPRISE PATTERN: EXTERNAL DATA INTO COMPONENTS — the Builder-content
   // equivalent of the Shopify fallback in `/api/shopify-products/route.ts`.
