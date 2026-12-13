@@ -110,6 +110,19 @@ export function resolveEditorLocale(
   return value;
 }
 
+/**
+ * The locale handed to `<Content>`. The Gen 2 SDK already renders the
+ * "Default" values when no locale is passed, but it then tells the Visual
+ * Editor nothing about locale, and the editor shows an "Integration update
+ * required" banner on any entry with localized fields. Passing "Default"
+ * explicitly renders the same thing and keeps the editor quiet.
+ */
+export const DEFAULT_CONTENT_LOCALE = "Default";
+
+export function contentLocale(locale: string | undefined): string {
+  return locale || DEFAULT_CONTENT_LOCALE;
+}
+
 export function isRtlLocale(locale: string | undefined): boolean {
   return !!locale && RTL_LOCALES.has(locale);
 }

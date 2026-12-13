@@ -4,6 +4,7 @@ import { Content, isPreviewing } from "@builder.io/sdk-react";
 import type { BuilderContent } from "@builder.io/sdk-react";
 import { CUSTOM_COMPONENTS } from "@/builder-registry";
 import { BUILDER_API_KEY } from "@/lib/builder-config";
+import { contentLocale } from "@/lib/locale";
 
 interface RenderBuilderContentProps {
   content: BuilderContent | null;
@@ -53,7 +54,7 @@ export function RenderBuilderContent({
       model={model}
       apiKey={BUILDER_API_KEY}
       customComponents={CUSTOM_COMPONENTS}
-      locale={locale}
+      locale={contentLocale(locale)}
     />
   );
 }

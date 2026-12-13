@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveEditorLocale, resolveRequestedLocale } from "./locale";
+import { contentLocale, resolveEditorLocale, resolveRequestedLocale } from "./locale";
 
 describe("resolveEditorLocale", () => {
   it("uses the Visual Editor's locale exactly, without group mapping", () => {
@@ -14,5 +14,15 @@ describe("resolveEditorLocale", () => {
     expect(resolveEditorLocale({ "builder.options.locale": "Default" })).toBeUndefined();
     expect(resolveEditorLocale({ "builder.options.locale": "<script>" })).toBeUndefined();
     expect(resolveEditorLocale({ locale: "fr-FR" })).toBeUndefined();
+  });
+});
+
+describe("contentLocale", () => {
+  it("passes Default explicitly so the Visual Editor sees a locale", () => {
+    expect(contentLocale(undefined)).toBe("Default");
+    expect(contentLocale("")).toBe("Default");
+  });
+  it("keeps a real locale unchanged", () => {
+    expect(contentLocale("de-DE")).toBe("de-DE");
   });
 });
