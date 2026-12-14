@@ -273,3 +273,65 @@ export async function fetchShopifyProducts(): Promise<ShopifyProduct[]> {
     clearTimeout(timeoutId);
   }
 }
+
+const PRODUCT_BY_HANDLE_QUERY = `
+  query ProductByHandle($handle: String!) {
+    product(handle: $handle) {
+      id
+      title
+      handle
+      tags
+      priceRange { minVariantPrice { amount currencyCode } }
+      images(first: 1) { edges { node { url altText } } }
+    }
+  }
+`;
+
+type StorefrontProductNode = StorefrontGraphQLResponse["data"]["products"]["edges"][number]["node"];
+
+function toShopifyProduct(node: StorefrontProductNode): ShopifyProduct {
+  return {
+    id: node.id,
+    title: node.title,
+    handle: node.handle,
+    priceAmount: Number(node.priceRange.minVariantPrice.amount),
+    priceCurrency: node.priceRange.minVariantPrice.currencyCode,
+    imageUrl: node.images.edges[0]?.node.url,
+    imageAlt: node.images.edges[0]?.node.altText ?? node.title,
+    tag: node.tags[0],
+  };
+}
+
+/**
+ * Looks up one product by handle. Uses the live Storefront API when the store
+ * domain and token env vars are set; otherwise falls back to the mock catalog.
+ */
+export async function fetchShopifyProductByHandle(handle: string): Promise<ShopifyProduct | null> {
+  const domain = process.env.VITE_SHOPIFY_STORE_DOMAIN;
+  const token = process.env.VITE_SHOPIFY_STOREFRONT_ACCESS_TOKEN;
+
+  if (domain && token) {
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), STOREFRONT_REQUEST_TIMEOUT_MS);
+    try {
+      const res = await fetch(`https://${domain}/api/2025-01/graphql.json`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Shopify-Storefront-Access-Token": token,
+        },
+        body: JSON.stringify({ query: PRODUCT_BY_HANDLE_QUERY, variables: { handle } }),
+        signal: controller.signal,
+        next: { revalidate: 300 },
+      });
+      if (!res.ok) throw new Error(`Shopify Storefront API responded ${res.status}`);
+      const json = (await res.json()) as { data?: { product: StorefrontProductNode | null } };
+      return json.data?.product ? toShopifyProduct(json.data.product) : null;
+    } finally {
+      clearTimeout(timeoutId);
+    }
+  }
+
+  const products = await fetchShopifyProducts();
+  return products.find((p) => p.handle === handle) ?? null;
+}
