@@ -67,7 +67,7 @@ const SUBHEADING_CLASSES: Record<HeroVariant, string> = {
 
 const CTA_CLASSES: Record<HeroVariant, string> = {
   image:
-    "mt-2 inline-flex items-center rounded-md bg-accent px-7 py-3.5 text-sm font-medium text-surface transition hover:opacity-90",
+    "mt-2 inline-flex items-center rounded-md bg-success px-7 py-3.5 text-sm font-medium text-surface transition hover:opacity-90",
   split:
     "mt-2 inline-flex items-center self-start rounded-md bg-accent px-7 py-3.5 text-sm font-medium text-surface transition hover:opacity-90",
   text: "mt-2 inline-flex items-center rounded-md bg-accent px-7 py-3.5 text-sm font-medium text-surface transition hover:opacity-90",
